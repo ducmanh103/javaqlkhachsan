@@ -7,7 +7,7 @@ import java.sql.SQLException;
 public class DBConnect {
     
     // --- THÔNG SỐ KẾT NỐI ---
-    private static final String SERVER_AND_PORT = "localhost:1433"; 
+    private static final String SERVER_AND_PORT = "HUAl"; 
     private static final String DB_NAME = "qlkhachsan"; 
     private static final String DRIVER_CLASS = "com.microsoft.sqlserver.jdbc.SQLServerDriver";
     private static final String URL_WIN_AUTH = 
