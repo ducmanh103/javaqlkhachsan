@@ -220,6 +220,48 @@ public class Dichvu extends javax.swing.JFrame {
         }
  }
  
+ private void jButton4ActionPerformed(java.awt.event.ActionEvent evt) {                                         
+     String timKiem = JOptionPane.showInputDialog(this, "Nhập Tên hoặc Mã KH để tìm:");
+     if (timKiem == null || timKiem.trim().isEmpty()) {
+            Insert_DTB();
+            return;
+        }
+        
+        int confirm = JOptionPane.showConfirmDialog(this, "Bạn muốn tìm kiếm : " + timKiem + "?", "Xác nhận", JOptionPane.YES_NO_OPTION);
+        if (confirm != JOptionPane.YES_OPTION) return;
+        
+        try {
+             model.setRowCount(0);
+         Connection sql = DBConnect.getConnection();
+            
+            if(sql == null){
+            System.out.print("Lỗi Kết Nối DATABASE");
+            return;
+            }
+          String tmp = "Select * from dichvu where madv = ? OR tendv = ?";
+          PreparedStatement ps = sql.prepareStatement(tmp);
+          
+          ps.setString(1, timKiem);
+         ps.setString(2,timKiem);
+          
+          ResultSet answer = ps.executeQuery();
+            while(answer.next()){
+                Object[] row = new Object[4];
+                
+                row[0] = answer.getString("madv");
+                row[1] = answer.getString("tendv");
+                row[2] = answer.getString("donvitinh");
+                row[3] = answer.getString("dongia");
+                
+                model.addRow(row);
+            }
+          
+        }catch (Exception e) {
+            e.printStackTrace();
+            JOptionPane.showMessageDialog(this, "Lỗi tải dữ liệu: " + e.getMessage());
+        }
+    }                                       
+ 
  
     /**
      * This method is called from within the constructor to initialize the form.
@@ -455,47 +497,7 @@ public class Dichvu extends javax.swing.JFrame {
                      this.dispose();
     }                                   
 
-    private void jButton4ActionPerformed(java.awt.event.ActionEvent evt) {                                         
-     String timKiem = JOptionPane.showInputDialog(this, "Nhập Tên hoặc Mã KH để tìm:");
-     if (timKiem == null || timKiem.trim().isEmpty()) {
-            Insert_DTB();
-            return;
-        }
-        
-        int confirm = JOptionPane.showConfirmDialog(this, "Bạn muốn tìm kiếm : " + timKiem + "?", "Xác nhận", JOptionPane.YES_NO_OPTION);
-        if (confirm != JOptionPane.YES_OPTION) return;
-        
-        try {
-             model.setRowCount(0);
-         Connection sql = DBConnect.getConnection();
-            
-            if(sql == null){
-            System.out.print("Lỗi Kết Nối DATABASE");
-            return;
-            }
-          String tmp = "Select * from dichvu where madv = ? OR tendv = ?";
-          PreparedStatement ps = sql.prepareStatement(tmp);
-          
-          ps.setString(1, timKiem);
-         ps.setString(2,timKiem);
-          
-          ResultSet answer = ps.executeQuery();
-            while(answer.next()){
-                Object[] row = new Object[4];
-                
-                row[0] = answer.getString("madv");
-                row[1] = answer.getString("tendv");
-                row[2] = answer.getString("donvitinh");
-                row[3] = answer.getString("dongia");
-                
-                model.addRow(row);
-            }
-          
-        }catch (Exception e) {
-            e.printStackTrace();
-            JOptionPane.showMessageDialog(this, "Lỗi tải dữ liệu: " + e.getMessage());
-        }
-    }                                        
+     
 
     /**
      * @param args the command line arguments
