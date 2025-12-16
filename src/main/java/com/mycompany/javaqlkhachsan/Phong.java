@@ -4,21 +4,111 @@
  */
 package com.mycompany.javaqlkhachsan;
 
+import java.sql.Connection;
+import java.sql.PreparedStatement;
+import java.sql.ResultSet;
+import java.util.Vector;
+import javax.swing.JOptionPane;
+import javax.swing.table.DefaultTableModel;
+
 /**
  *
- * @author hualv
+ * @author tuananh
  */
 public class Phong extends javax.swing.JFrame {
     
+    private DefaultTableModel modelPhong;
+    // Logger để ghi lỗi nếu cần
     private static final java.util.logging.Logger logger = java.util.logging.Logger.getLogger(Phong.class.getName());
+ 
 
-    /**
-     * Creates new form Phong
-     */
     public Phong() {
         initComponents();
+        
+        // 1. Cấu hình bảng
+        String[] tieuDe = {"Mã Phòng", "Loại Phòng", "Diện Tích", "Tình Trạng", "Giá Phòng"};
+        modelPhong = new DefaultTableModel(tieuDe, 0);
+        jTable1.setModel(modelPhong);
+        
+        // 2. Load dữ liệu từ CSDL lên bảng và Combobox
+        loadBangPhong();
+        loadComboMaPhong();
+        
+        // 3. Sự kiện Click vào bảng để đổ dữ liệu ngược lên form
+        jTable1.addMouseListener(new java.awt.event.MouseAdapter() {
+            public void mouseClicked(java.awt.event.MouseEvent evt) {
+                int row = jTable1.getSelectedRow();
+                if (row >= 0) {
+                    // Lấy dữ liệu từ dòng được chọn
+                    String ma = jTable1.getValueAt(row, 0).toString();
+                    String loai = jTable1.getValueAt(row, 1).toString();
+                    String dt = jTable1.getValueAt(row, 2).toString();
+                    String tt = jTable1.getValueAt(row, 3).toString();
+                    String gia = jTable1.getValueAt(row, 4).toString();
+
+                    // Đổ vào các ô nhập liệu
+                    // Lưu ý: Nếu muốn sửa Mã Phòng thì combobox phải có sẵn mã đó
+                    jComboBox2.setSelectedItem(ma); 
+                    jTextPane4.setText(loai);
+                    jTextPane2.setText(dt);
+                    jComboBox1.setSelectedItem(tt);
+                    jTextPane3.setText(gia);
+                }
+            }
+        });
     }
 
+        // --- CÁC HÀM LOAD DỮ LIỆU ---
+    
+    // Load toàn bộ danh sách phòng lên JTable
+    private void loadBangPhong() {
+        try (Connection conn = DBConnect.getConnection()) {
+            if (conn == null) {
+                JOptionPane.showMessageDialog(this, "Lỗi kết nối CSDL!");
+                return;
+            }
+            String sql = "SELECT maph, loaiph, dientich, tinhtrang, giaph FROM phong";
+            PreparedStatement ps = conn.prepareStatement(sql);
+            ResultSet rs = ps.executeQuery();
+
+            modelPhong.setRowCount(0); // Xóa dữ liệu cũ trên bảng
+            while (rs.next()) {
+                Vector v = new Vector();
+                v.add(rs.getString("maph"));
+                v.add(rs.getString("loaiph"));
+                
+                // --- SỬA Ở ĐÂY: Đổi getString thành getInt để lấy số nguyên (bỏ dấu chấm) ---
+                v.add(rs.getInt("dientich")); 
+                
+                v.add(rs.getString("tinhtrang"));
+                
+                // Giá phòng cũng nên để dạng Int cho đẹp (bỏ .0)
+                v.add(rs.getInt("giaph"));    
+                
+                modelPhong.addRow(v);
+            }
+        } catch (Exception e) {
+            e.printStackTrace();
+        }
+    }
+    
+    // Load danh sách Mã phòng vào ComboBox (Để chọn khi Sửa/Xóa)
+    private void loadComboMaPhong() {
+    jComboBox2.removeAllItems();
+    
+    // Chỉ cần list cứng này là đủ
+    String[] dsMa = {
+        "P101","P102","P103","P104","P105",
+        "P201","P202","P203","P204","P205",
+        "P301","P302","P303","P304","P305",
+        "P401","P402","P403","P404","P405",
+        "P501","P502","P503","P504","P505"
+    };
+
+    for (String ma : dsMa) {
+        jComboBox2.addItem(ma);
+    }
+    }
     /**
      * This method is called from within the constructor to initialize the form.
      * WARNING: Do NOT modify this code. The content of this method is always
@@ -32,7 +122,6 @@ public class Phong extends javax.swing.JFrame {
         jTable1 = new javax.swing.JTable();
         jScrollPane3 = new javax.swing.JScrollPane();
         jTextPane3 = new javax.swing.JTextPane();
-        jDateChooser1 = new com.toedter.calendar.JDateChooser();
         jComboBox1 = new javax.swing.JComboBox<>();
         jButton1 = new javax.swing.JButton();
         jButton2 = new javax.swing.JButton();
@@ -42,11 +131,14 @@ public class Phong extends javax.swing.JFrame {
         jLabel5 = new javax.swing.JLabel();
         jLabel6 = new javax.swing.JLabel();
         jScrollPane1 = new javax.swing.JScrollPane();
-        jTextPane1 = new javax.swing.JTextPane();
+        jTextPane2 = new javax.swing.JTextPane();
         jButton3 = new javax.swing.JButton();
         jScrollPane2 = new javax.swing.JScrollPane();
-        jTextPane2 = new javax.swing.JTextPane();
+        jTextPane4 = new javax.swing.JTextPane();
         jButton4 = new javax.swing.JButton();
+        jComboBox2 = new javax.swing.JComboBox<>();
+        jLabel4 = new javax.swing.JLabel();
+        jPanel1 = new javax.swing.JPanel();
         jMenuBar1 = new javax.swing.JMenuBar();
         jMenu1 = new javax.swing.JMenu();
         jMenu2 = new javax.swing.JMenu();
@@ -74,8 +166,18 @@ public class Phong extends javax.swing.JFrame {
         jComboBox1.setModel(new javax.swing.DefaultComboBoxModel<>(new String[] { "Còn", "Hết" }));
 
         jButton1.setText("Thêm");
+        jButton1.addActionListener(new java.awt.event.ActionListener() {
+            public void actionPerformed(java.awt.event.ActionEvent evt) {
+                jButton1ActionPerformed(evt);
+            }
+        });
 
         jButton2.setText("Sửa");
+        jButton2.addActionListener(new java.awt.event.ActionListener() {
+            public void actionPerformed(java.awt.event.ActionEvent evt) {
+                jButton2ActionPerformed(evt);
+            }
+        });
 
         jLabel1.setText("Mã Phòng");
 
@@ -88,13 +190,44 @@ public class Phong extends javax.swing.JFrame {
         jLabel6.setText("Giá Phòng");
         jLabel6.setToolTipText("");
 
-        jScrollPane1.setViewportView(jTextPane1);
+        jScrollPane1.setViewportView(jTextPane2);
 
         jButton3.setText("Xóa");
+        jButton3.addActionListener(new java.awt.event.ActionListener() {
+            public void actionPerformed(java.awt.event.ActionEvent evt) {
+                jButton3ActionPerformed(evt);
+            }
+        });
 
-        jScrollPane2.setViewportView(jTextPane2);
+        jScrollPane2.setViewportView(jTextPane4);
 
         jButton4.setText("Tìm kiếm");
+        jButton4.addActionListener(new java.awt.event.ActionListener() {
+            public void actionPerformed(java.awt.event.ActionEvent evt) {
+                jButton4ActionPerformed(evt);
+            }
+        });
+
+        jComboBox2.setModel(new javax.swing.DefaultComboBoxModel<>(new String[] { "Item 1", "Item 2", "Item 3", "Item 4" }));
+        jComboBox2.addActionListener(new java.awt.event.ActionListener() {
+            public void actionPerformed(java.awt.event.ActionEvent evt) {
+                jComboBox2ActionPerformed(evt);
+            }
+        });
+
+        jLabel4.setFont(new java.awt.Font("Segoe UI", 1, 14)); // NOI18N
+        jLabel4.setText("Danh sách các phòng");
+
+        javax.swing.GroupLayout jPanel1Layout = new javax.swing.GroupLayout(jPanel1);
+        jPanel1.setLayout(jPanel1Layout);
+        jPanel1Layout.setHorizontalGroup(
+            jPanel1Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
+            .addGap(0, 79, Short.MAX_VALUE)
+        );
+        jPanel1Layout.setVerticalGroup(
+            jPanel1Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
+            .addGap(0, 52, Short.MAX_VALUE)
+        );
 
         jMenu1.setText("Phòng");
         jMenu1.addMouseListener(new java.awt.event.MouseAdapter() {
@@ -143,77 +276,89 @@ public class Phong extends javax.swing.JFrame {
         layout.setHorizontalGroup(
             layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
             .addGroup(layout.createSequentialGroup()
+                .addGap(58, 58, 58)
                 .addGroup(layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
+                    .addComponent(jLabel4, javax.swing.GroupLayout.PREFERRED_SIZE, 211, javax.swing.GroupLayout.PREFERRED_SIZE)
                     .addGroup(layout.createSequentialGroup()
-                        .addGap(66, 66, 66)
-                        .addGroup(layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
-                            .addComponent(jLabel3, javax.swing.GroupLayout.PREFERRED_SIZE, 65, javax.swing.GroupLayout.PREFERRED_SIZE)
-                            .addGroup(layout.createParallelGroup(javax.swing.GroupLayout.Alignment.TRAILING, false)
-                                .addComponent(jLabel2, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE)
-                                .addComponent(jLabel1, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE)))
-                        .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
-                        .addGroup(layout.createParallelGroup(javax.swing.GroupLayout.Alignment.TRAILING, false)
-                            .addComponent(jScrollPane1, javax.swing.GroupLayout.PREFERRED_SIZE, 150, javax.swing.GroupLayout.PREFERRED_SIZE)
-                            .addComponent(jScrollPane2, javax.swing.GroupLayout.PREFERRED_SIZE, 150, javax.swing.GroupLayout.PREFERRED_SIZE)
-                            .addComponent(jDateChooser1, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE))
-                        .addGap(18, 18, 18)
-                        .addGroup(layout.createParallelGroup(javax.swing.GroupLayout.Alignment.TRAILING, false)
-                            .addComponent(jLabel6, javax.swing.GroupLayout.Alignment.LEADING, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE)
-                            .addComponent(jLabel5, javax.swing.GroupLayout.Alignment.LEADING))
-                        .addGap(18, 18, 18)
-                        .addGroup(layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
-                            .addComponent(jScrollPane3, javax.swing.GroupLayout.PREFERRED_SIZE, 150, javax.swing.GroupLayout.PREFERRED_SIZE)
-                            .addComponent(jComboBox1, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE)))
-                    .addGroup(layout.createSequentialGroup()
-                        .addGap(58, 58, 58)
                         .addComponent(jScrollPane5, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE)
                         .addGap(37, 37, 37)
                         .addGroup(layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
                             .addComponent(jButton2, javax.swing.GroupLayout.PREFERRED_SIZE, 79, javax.swing.GroupLayout.PREFERRED_SIZE)
                             .addComponent(jButton1, javax.swing.GroupLayout.PREFERRED_SIZE, 79, javax.swing.GroupLayout.PREFERRED_SIZE)
                             .addComponent(jButton3, javax.swing.GroupLayout.PREFERRED_SIZE, 79, javax.swing.GroupLayout.PREFERRED_SIZE)
-                            .addComponent(jButton4))))
-                .addContainerGap(174, Short.MAX_VALUE))
+                            .addGroup(layout.createSequentialGroup()
+                                .addComponent(jButton4)
+                                .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
+                                .addComponent(jPanel1, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE))))
+                    .addGroup(layout.createSequentialGroup()
+                        .addGap(8, 8, 8)
+                        .addGroup(layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
+                            .addComponent(jLabel3, javax.swing.GroupLayout.PREFERRED_SIZE, 65, javax.swing.GroupLayout.PREFERRED_SIZE)
+                            .addGroup(layout.createParallelGroup(javax.swing.GroupLayout.Alignment.TRAILING, false)
+                                .addComponent(jLabel2, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE)
+                                .addComponent(jLabel1, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE)))
+                        .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
+                        .addGroup(layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
+                            .addGroup(layout.createSequentialGroup()
+                                .addGroup(layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING, false)
+                                    .addComponent(jScrollPane2, javax.swing.GroupLayout.Alignment.TRAILING, javax.swing.GroupLayout.DEFAULT_SIZE, 150, Short.MAX_VALUE)
+                                    .addComponent(jComboBox2, 0, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE))
+                                .addGap(18, 18, 18)
+                                .addGroup(layout.createParallelGroup(javax.swing.GroupLayout.Alignment.TRAILING, false)
+                                    .addComponent(jLabel6, javax.swing.GroupLayout.Alignment.LEADING, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE)
+                                    .addComponent(jLabel5, javax.swing.GroupLayout.Alignment.LEADING))
+                                .addGap(18, 18, 18)
+                                .addGroup(layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING, false)
+                                    .addComponent(jScrollPane3, javax.swing.GroupLayout.DEFAULT_SIZE, 150, Short.MAX_VALUE)
+                                    .addComponent(jComboBox1, 0, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE)))
+                            .addComponent(jScrollPane1, javax.swing.GroupLayout.PREFERRED_SIZE, 150, javax.swing.GroupLayout.PREFERRED_SIZE))))
+                .addContainerGap(90, Short.MAX_VALUE))
         );
         layout.setVerticalGroup(
             layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
             .addGroup(layout.createSequentialGroup()
-                .addGap(48, 48, 48)
-                .addGroup(layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
-                    .addGroup(layout.createParallelGroup(javax.swing.GroupLayout.Alignment.TRAILING)
+                .addGap(97, 97, 97)
+                .addGroup(layout.createParallelGroup(javax.swing.GroupLayout.Alignment.TRAILING)
+                    .addGroup(layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
                         .addGroup(layout.createSequentialGroup()
-                            .addGap(6, 6, 6)
-                            .addComponent(jScrollPane3, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE))
-                        .addGroup(javax.swing.GroupLayout.Alignment.LEADING, layout.createSequentialGroup()
+                            .addGap(3, 3, 3)
+                            .addGroup(layout.createParallelGroup(javax.swing.GroupLayout.Alignment.BASELINE)
+                                .addComponent(jLabel1)
+                                .addComponent(jComboBox2, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE))
+                            .addGap(18, 18, 18)
+                            .addGroup(layout.createParallelGroup(javax.swing.GroupLayout.Alignment.TRAILING)
+                                .addComponent(jLabel2)
+                                .addComponent(jScrollPane2, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE)))
+                        .addGroup(layout.createSequentialGroup()
                             .addGroup(layout.createParallelGroup(javax.swing.GroupLayout.Alignment.BASELINE)
                                 .addComponent(jLabel5)
                                 .addComponent(jComboBox1, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE))
                             .addGap(23, 23, 23)
                             .addComponent(jLabel6)))
+                    .addComponent(jScrollPane3, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE))
+                .addGap(23, 23, 23)
+                .addGroup(layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
+                    .addComponent(jLabel3)
+                    .addComponent(jScrollPane1, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE))
+                .addGap(11, 11, 11)
+                .addComponent(jLabel4)
+                .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.UNRELATED)
+                .addGroup(layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
                     .addGroup(layout.createSequentialGroup()
-                        .addGroup(layout.createParallelGroup(javax.swing.GroupLayout.Alignment.TRAILING)
-                            .addComponent(jScrollPane1, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE)
-                            .addComponent(jLabel1))
-                        .addGap(18, 18, 18)
-                        .addGroup(layout.createParallelGroup(javax.swing.GroupLayout.Alignment.TRAILING)
-                            .addComponent(jLabel2)
-                            .addComponent(jScrollPane2, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE))
-                        .addGap(23, 23, 23)
-                        .addGroup(layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
-                            .addComponent(jDateChooser1, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE)
-                            .addComponent(jLabel3))
-                        .addGap(39, 39, 39)
+                        .addComponent(jButton1)
+                        .addGap(38, 38, 38)
+                        .addComponent(jButton2)
+                        .addGap(38, 38, 38)
+                        .addComponent(jButton3)
                         .addGroup(layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
                             .addGroup(layout.createSequentialGroup()
-                                .addComponent(jButton1)
-                                .addGap(38, 38, 38)
-                                .addComponent(jButton2)
-                                .addGap(38, 38, 38)
-                                .addComponent(jButton3)
                                 .addGap(29, 29, 29)
                                 .addComponent(jButton4))
-                            .addComponent(jScrollPane5, javax.swing.GroupLayout.PREFERRED_SIZE, 253, javax.swing.GroupLayout.PREFERRED_SIZE))))
-                .addContainerGap(30, Short.MAX_VALUE))
+                            .addGroup(layout.createSequentialGroup()
+                                .addGap(18, 18, 18)
+                                .addComponent(jPanel1, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE))))
+                    .addComponent(jScrollPane5, javax.swing.GroupLayout.PREFERRED_SIZE, 253, javax.swing.GroupLayout.PREFERRED_SIZE))
+                .addContainerGap(javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE))
         );
 
         pack();
@@ -259,6 +404,196 @@ public class Phong extends javax.swing.JFrame {
                 this.dispose();
     }//GEN-LAST:event_jMenu5MouseClicked
 
+    //Combobox mã phòng
+    private void jComboBox2ActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_jComboBox2ActionPerformed
+ // 1. Kiểm tra nếu chưa chọn gì thì thoát
+ 
+    if (jComboBox2.getSelectedItem() == null) return;
+
+    // 2. Lấy mã phòng đang chọn (ví dụ: P101, P205...)
+    String ma = jComboBox2.getSelectedItem().toString().trim();
+
+    // 3. Logic điền dữ liệu tự động
+    if (ma.startsWith("P1")) {
+        // Tầng 1: Phòng Đơn
+        jTextPane4.setText("Đơn");      // Loại phòng
+        jTextPane2.setText("25");       // Diện tích
+        jTextPane3.setText("250000");   // Giá
+    } 
+    else if (ma.startsWith("P2") || ma.startsWith("P5")) {
+        // Tầng 2 và 5: Phòng Đôi
+        jTextPane4.setText("Đôi");
+        jTextPane2.setText("40");
+        jTextPane3.setText("400000");
+    } 
+    else if (ma.startsWith("P3") || ma.startsWith("P4")) {
+        // Tầng 3 và 4: Phòng VIP
+        jTextPane4.setText("VIP");
+        jTextPane2.setText("50");
+        jTextPane3.setText("600000");
+    }
+
+    // 4. Luôn set mặc định tình trạng là "Còn"
+    // Lưu ý: Trong ComboBox Tình trạng của bạn phải có chữ "Còn"
+    jComboBox1.setSelectedItem("Còn");
+    }//GEN-LAST:event_jComboBox2ActionPerformed
+
+    //Thêm
+    private void jButton1ActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_jButton1ActionPerformed
+ // 1. Lấy Mã Phòng trực tiếp từ ComboBox (thay vì hiện bảng nhập)
+    if (jComboBox2.getSelectedItem() == null) {
+        JOptionPane.showMessageDialog(this, "Vui lòng chọn Mã phòng!");
+        return;
+    }
+    String maPh = jComboBox2.getSelectedItem().toString().trim();
+
+    // 2. Lấy các thông tin còn lại (đã được tự động điền nhờ sự kiện ComboBox)
+    String loaiPh = jTextPane4.getText();
+    String dienTichStr = jTextPane2.getText();
+    String giaPhStr = jTextPane3.getText();
+    String tinhTrang = jComboBox1.getSelectedItem().toString();
+
+    // 3. Kiểm tra thông tin rỗng
+    if (loaiPh.isEmpty() || dienTichStr.isEmpty() || giaPhStr.isEmpty()) {
+        JOptionPane.showMessageDialog(this, "Vui lòng chọn Mã phòng để dữ liệu tự động điền!");
+        return;
+    }
+
+    try (Connection conn = DBConnect.getConnection()) {
+        // 4. Kiểm tra xem Mã phòng này đã có trong CSDL chưa
+        // (Bước này quan trọng vì danh sách P101...P505 là cố định, lỡ người dùng chọn lại phòng đã thêm rồi)
+        String checkSql = "SELECT maph FROM phong WHERE maph = ?";
+        PreparedStatement psCheck = conn.prepareStatement(checkSql);
+        psCheck.setString(1, maPh);
+        if (psCheck.executeQuery().next()) {
+            JOptionPane.showMessageDialog(this, "Phòng " + maPh + " đã tồn tại trong hệ thống! Vui lòng chọn phòng khác.");
+            return;
+        }
+
+        // 5. Nếu chưa có thì thực hiện INSERT
+        String sql = "INSERT INTO phong(maph, loaiph, dientich, tinhtrang, giaph) VALUES (?, ?, ?, ?, ?)";
+        PreparedStatement ps = conn.prepareStatement(sql);
+        
+        ps.setString(1, maPh);
+        ps.setString(2, loaiPh);
+        ps.setFloat(3, Float.parseFloat(dienTichStr));
+        ps.setString(4, tinhTrang);
+        ps.setFloat(5, Float.parseFloat(giaPhStr));
+
+        int kq = ps.executeUpdate();
+        if (kq > 0) {
+            JOptionPane.showMessageDialog(this, "Thêm thành công phòng: " + maPh);
+            loadBangPhong(); // Load lại bảng danh sách bên dưới
+            xoaTrang();
+            
+            // Không cần loadComboMaPhong() nữa vì danh sách mã phòng của bạn là cố định
+        }
+
+    } catch (NumberFormatException e) {
+        JOptionPane.showMessageDialog(this, "Lỗi: Diện tích và Giá phòng phải là số!");
+    } catch (Exception e) {
+        e.printStackTrace();
+        JOptionPane.showMessageDialog(this, "Lỗi hệ thống: " + e.getMessage());
+    }
+    }//GEN-LAST:event_jButton1ActionPerformed
+
+//Sửa
+    private void jButton2ActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_jButton2ActionPerformed
+if (jComboBox2.getSelectedItem() == null) return;
+        String maPh = jComboBox2.getSelectedItem().toString(); // Lấy mã cần sửa từ combo
+
+        try (Connection conn = DBConnect.getConnection()) {
+            String sql = "UPDATE phong SET loaiph=?, dientich=?, tinhtrang=?, giaph=? WHERE maph=?";
+            PreparedStatement ps = conn.prepareStatement(sql);
+            
+            ps.setString(1, jTextPane4.getText());
+            ps.setFloat(2, Float.parseFloat(jTextPane2.getText()));
+            ps.setString(3, jComboBox1.getSelectedItem().toString());
+            ps.setFloat(4, Float.parseFloat(jTextPane3.getText()));
+            ps.setString(5, maPh); // Điều kiện WHERE
+
+            int kq = ps.executeUpdate();
+            if (kq > 0) {
+                JOptionPane.showMessageDialog(this, "Cập nhật thành công!");
+                loadBangPhong();
+                xoaTrang();
+            }
+        } catch (Exception e) {
+            JOptionPane.showMessageDialog(this, "Lỗi cập nhật: " + e.getMessage());
+        }
+    }//GEN-LAST:event_jButton2ActionPerformed
+
+    //XÓa
+    private void jButton3ActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_jButton3ActionPerformed
+        if (jComboBox2.getSelectedItem() == null) {
+            JOptionPane.showMessageDialog(this, "Chưa chọn mã phòng để xóa!");
+            return;
+        }
+        
+        String maPh = jComboBox2.getSelectedItem().toString();
+        int confirm = JOptionPane.showConfirmDialog(this, "Bạn chắc chắn muốn xóa phòng " + maPh + "?");
+        
+        if (confirm == JOptionPane.YES_OPTION) {
+            try (Connection conn = DBConnect.getConnection()) {
+                // Kiểm tra xem phòng có đang dính khóa ngoại ở bảng khác không (ví dụ bảng datphong)
+                // Nếu có thì nên try-catch để báo lỗi ràng buộc
+                String sql = "DELETE FROM phong WHERE maph = ?";
+                PreparedStatement ps = conn.prepareStatement(sql);
+                ps.setString(1, maPh);
+
+                int kq = ps.executeUpdate();
+                if (kq > 0) {
+                    JOptionPane.showMessageDialog(this, "Xóa thành công!");
+                    loadBangPhong();
+                    xoaTrang();
+                }
+            } catch (Exception e) {
+                if(e.getMessage().contains("FOREIGN KEY")) {
+                     JOptionPane.showMessageDialog(this, "Không thể xóa phòng này vì đang có dữ liệu đặt phòng/hóa đơn liên quan!");
+                } else {
+                     e.printStackTrace();
+                }
+            }
+        }
+    }//GEN-LAST:event_jButton3ActionPerformed
+
+    //Tìm kiếm
+    private void jButton4ActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_jButton4ActionPerformed
+// Tìm kiếm theo mã phòng đang chọn ở combobox
+         if (jComboBox2.getSelectedItem() == null) return;
+         String tuKhoa = jComboBox2.getSelectedItem().toString();
+         
+         // Lọc trên bảng (đơn giản nhất) hoặc query lại DB với WHERE maph LIKE...
+         // Ở đây tôi query lại DB để demo
+         try (Connection conn = DBConnect.getConnection()) {
+            String sql = "SELECT maph, loaiph, dientich, tinhtrang, giaph FROM phong WHERE maph LIKE ?";
+            PreparedStatement ps = conn.prepareStatement(sql);
+            ps.setString(1, "%" + tuKhoa + "%");
+            ResultSet rs = ps.executeQuery();
+            
+            modelPhong.setRowCount(0);
+             while (rs.next()) {
+                Vector v = new Vector();
+                v.add(rs.getString("maph"));
+                v.add(rs.getString("loaiph"));
+                v.add((int) rs.getDouble("dientich"));
+                v.add(rs.getString("tinhtrang"));
+                v.add(rs.getString("giaph"));
+                modelPhong.addRow(v);
+            }
+         } catch (Exception e) { e.printStackTrace(); }
+    }//GEN-LAST:event_jButton4ActionPerformed
+
+    // Hàm làm sạch form nhập liệu
+    private void xoaTrang() {
+        jComboBox2.setSelectedIndex(-1); // Bỏ chọn mã phòng
+        jTextPane4.setText("");          // Xóa loại phòng
+        jTextPane2.setText("");          // Xóa diện tích
+        jTextPane3.setText("");          // Xóa giá
+        jComboBox1.setSelectedIndex(0);  // Đặt lại tình trạng về mặc định (dòng đầu tiên)
+    }
+    
+    
     /**
      * @param args the command line arguments
      */
@@ -290,10 +625,11 @@ public class Phong extends javax.swing.JFrame {
     private javax.swing.JButton jButton3;
     private javax.swing.JButton jButton4;
     private javax.swing.JComboBox<String> jComboBox1;
-    private com.toedter.calendar.JDateChooser jDateChooser1;
+    private javax.swing.JComboBox<String> jComboBox2;
     private javax.swing.JLabel jLabel1;
     private javax.swing.JLabel jLabel2;
     private javax.swing.JLabel jLabel3;
+    private javax.swing.JLabel jLabel4;
     private javax.swing.JLabel jLabel5;
     private javax.swing.JLabel jLabel6;
     private javax.swing.JMenu jMenu1;
@@ -302,13 +638,14 @@ public class Phong extends javax.swing.JFrame {
     private javax.swing.JMenu jMenu4;
     private javax.swing.JMenu jMenu5;
     private javax.swing.JMenuBar jMenuBar1;
+    private javax.swing.JPanel jPanel1;
     private javax.swing.JScrollPane jScrollPane1;
     private javax.swing.JScrollPane jScrollPane2;
     private javax.swing.JScrollPane jScrollPane3;
     private javax.swing.JScrollPane jScrollPane5;
     private javax.swing.JTable jTable1;
-    private javax.swing.JTextPane jTextPane1;
     private javax.swing.JTextPane jTextPane2;
     private javax.swing.JTextPane jTextPane3;
+    private javax.swing.JTextPane jTextPane4;
     // End of variables declaration//GEN-END:variables
 }
